@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GoPet tòn ten — Cửa hàng thú cưng</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* Safe fallback for line-clamp without plugin */
+    .line-clamp-2 {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+  </style>
+  <!-- React 18 UMD + Babel for inline JSX (works offline after first load if cached) -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body class="min-h-screen bg-gradient-to-b from-white to-emerald-50/30">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useMemo } = React;
+
+    const CATEGORIES = [
+      { id: "dog", label: "Chó" },
+      { id: "cat", label: "Mèo" },
+      { id: "food", label: "Thức ăn" },
+      { id: "accessory", label: "Phụ kiện" },
+      { id: "care", label: "Chăm sóc" },
+      { id: "sale", label: "Sale" },
+    ];
+
+    const PRODUCTS = [
+      {
+        id: 1,
+        name: "Hạt Royal Canin Mini Adult 8kg",
+        price: 1150000,
+        oldPrice: 1290000,
+        rating: 4.8,
+        category: ["dog", "food"],
+        tags: ["phổ biến", "đủ dinh dưỡng"],
+        image: "https://images.unsplash.com/photo-1587300003388-59208cc962cb?q=80&w=1200&auto=format&fit=crop",
+      },
+      {
+        id: 2,
+        name: "Cat Sand – Cát vệ sinh 10L",
+        price: 165000,
+        oldPrice: 190000,
+        rating: 4.5,
+        category: ["cat", "care"],
+        tags: ["best-seller"],
+        image: "https://images.unsplash.com/photo-1592194996308-7b43878e84a6?q=80&w=1200&auto=format&fit=crop",
+      },
+      {
+        id: 3,
+        name: "Dây dẫn da chó – size M",
+        price: 120000,
+        rating: 4.2,
+        category: ["dog", "accessory"],
+        tags: ["giá tốt"],
+        image: "https://images.unsplash.com/photo-1619983081563-430f63602796?q=80&w=1200&auto=format&fit=crop",
+      },
+      {
+        id: 4,
+        name: "Pate Me-ó 400g (thùng 24 lon)",
+        price: 690000,
+        oldPrice: 750000,
+        rating: 4.6,
+        category: ["cat", "food"],
+        tags: ["sale"],
+        image: "https://images.unsplash.com/photo-1511044568932-338cba0ad803?q=80&w=1200&auto=format&fit=crop",
+      },
+      {
+        id: 5,
+        name: "Sữa tắm dịu nhẹ 500ml",
+        price: 135000,
+        rating: 4.4,
+        category: ["care"],
+        tags: ["mới về"],
+        image: "https://images.unsplash.com/photo-1548767797-d8c844163c4c?q=80&w=1200&auto=format&fit=crop",
+      },
+      {
+        id: 6,
+        name: "Vòng cổ phản quang – size S",
+        price: 59000,
+        rating: 4.1,
+        category: ["accessory"],
+        tags: ["an toàn"],
+        image: "https://images.unsplash.com/photo-1534361960057-19889db9621e?q=80&w=1200&auto=format&fit=crop",
+      },
+    ];
+
+    const VND = (n) => n.toLocaleString("vi-VN", { style: "currency", currency: "VND" });
+
+    function StarRating({ value = 0 }) {
+      const full = Math.round(value);
+      return (
+        <div className="flex items-center gap-1 text-yellow-500" aria-label={\`Đánh giá \${value}/5\`}>
+          {Array.from({ length: 5 }).map((_, i) => (
+            <svg
+              key={i}
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              className={\`h-4 w-4 \${i < full ? "fill-current" : "fill-none stroke-current"}\`}
+            >
+              <path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z" />
+            </svg>
+          ))}
+          <span className="ml-1 text-xs text-gray-500">{value.toFixed(1)}</span>
+        </div>
+      );
+    }
+
+    function ProductCard({ p, addToCart }) {
+      return (
+        <div className="group relative flex flex-col overflow-hidden rounded-2xl border shadow-sm transition-shadow hover:shadow-md">
+          <div className="relative h-44 w-full overflow-hidden bg-gray-50">
+            <img src={p.image} alt={p.name} className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" />
+            {p.oldPrice && (
+              <span className="absolute left-2 top-2 rounded-full bg-red-500 px-2 py-1 text-xs font-semibold text-white">
+                -{Math.round((1 - p.price / p.oldPrice) * 100)}%
+              </span>
+            )}
+          </div>
+          <div className="flex flex-1 flex-col gap-2 p-3">
+            <h3 className="line-clamp-2 text-sm font-semibold">{p.name}</h3>
+            <StarRating value={p.rating} />
+            <div className="mt-auto flex items-baseline gap-2">
+              <span className="text-lg font-bold text-emerald-600">{VND(p.price)}</span>
+              {p.oldPrice && <span className="text-sm text-gray-400 line-through">{VND(p.oldPrice)}</span>}
+            </div>
+            <button
+              onClick={() => addToCart(p)}
+              className="mt-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-emerald-700 active:scale-[0.98]"
+            >
+              Thêm vào giỏ
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    function Header({ onOpenCart }) {
+      return (
+        <header className="sticky top-0 z-40 w-full border-b bg-white/80 backdrop-blur supports-[backdrop-filter]:bg-white/60">
+          <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-3">
+            <a href="#" className="flex items-center gap-2">
+              <div className="grid h-9 w-9 place-items-center rounded-xl bg-emerald-600 text-white shadow">
+                <span className="text-lg font-black">GM</span>
+              </div>
+              <div className="leading-4">
+                <div className="text-base font-extrabold">GoPet Mạnh</div>
+                <div className="text-[11px] text-gray-500">Cửa hàng thú cưng</div>
+              </div>
+            </a>
+            <div className="hidden flex-1 items-center justify-center gap-1 md:flex">
+              {CATEGORIES.map((c) => (
+                <a key={c.id} href={\`#cat-\${c.id}\`} className="rounded-full px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100">
+                  {c.label}
+                </a>
+              ))}
+            </div>
+            <div className="flex items-center gap-2">
+              <button className="rounded-xl border px-3 py-2 text-sm hover:bg-gray-50">Đăng nhập</button>
+              <button
+                onClick={onOpenCart}
+                className="group relative grid h-10 w-10 place-items-center rounded-xl border bg-white hover:bg-gray-50"
+                aria-label="Mở giỏ hàng"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" className="h-5 w-5">
+                  <path d="M7 4h-2l-1 2v2h2l3.6 7.59-1.35 2.45A1.99 1.99 0 0 0 9 20h10v-2H9.42a.25.25 0 0 1-.22-.37L10 16h6a2 2 0 0 0 1.79-1.11L21 7H6.31l-.95-2H3" fill="currentColor" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </header>
+      );
+    }
+
+    function Hero() {
+      return (
+        <section className="relative">
+          <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-6 px-4 py-8 md:grid-cols-2 md:py-12">
+            <div className="order-2 md:order-1">
+              <h1 className="mb-3 text-3xl font-black leading-tight md:text-5xl">
+                Tất cả cho <span className="text-emerald-600">Boss</span> yêu
+              </h1>
+              <p className="mb-5 text-gray-600">Thức ăn, phụ kiện, dịch vụ spa – giá tốt, giao hàng nhanh toàn quốc.</p>
+              <div className="flex flex-col gap-3 sm:flex-row">
+                <a href="#products" className="rounded-xl bg-emerald-600 px-5 py-3 text-center text-sm font-bold text-white shadow hover:bg-emerald-700">Mua ngay</a>
+                <a href="#hotline" className="rounded-xl border px-5 py-3 text-center text-sm font-semibold hover:bg-gray-50">Tư vấn: 090x xxx xxx</a>
+              </div>
+            </div>
+            <div className="order-1 md:order-2">
+              <div className="relative">
+                <img
+                  src="https://images.unsplash.com/photo-1548199973-03cce0bbc87b?q=80&w=1400&auto=format&fit=crop"
+                  alt="Pet Hero"
+                  className="aspect-[4/3] w-full rounded-3xl object-cover shadow-xl"
+                />
+                <div className="absolute -bottom-4 left-4 rounded-2xl bg-white/90 p-3 shadow backdrop-blur">
+                  <div className="text-xs font-semibold text-gray-500">Free ship nội thành</div>
+                  <div className="text-sm font-bold text-emerald-700">Đơn từ 300k</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      );
+    }
+
+    function Filters({ q, setQ, cat, setCat, sort, setSort }) {
+      return (
+        <div className="sticky top-[56px] z-10 -mx-4 border-y bg-white/90 px-4 py-3 backdrop-blur md:static md:z-auto md:mx-0 md:border md:rounded-2xl md:bg-white md:p-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
+            <input
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Tìm sản phẩm..."
+              className="h-11 w-full rounded-xl border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            />
+            <select value={cat} onChange={(e) => setCat(e.target.value)} className="h-11 w-full rounded-xl border px-3 text-sm">
+              <option value="">Tất cả danh mục</option>
+              {CATEGORIES.map((c) => (
+                <option key={c.id} value={c.id}>{c.label}</option>
+              ))}
+            </select>
+            <select value={sort} onChange={(e) => setSort(e.target.value)} className="h-11 w-full rounded-xl border px-3 text-sm">
+              <option value="popular">Phổ biến</option>
+              <option value="price-asc">Giá thấp → cao</option>
+              <option value="price-desc">Giá cao → thấp</option>
+              <option value="sale">Đang khuyến mãi</option>
+            </select>
+            <a href="#sale" className="grid h-11 place-items-center rounded-xl bg-emerald-50 text-sm font-semibold text-emerald-700 hover:bg-emerald-100">Deal sốc hôm nay</a>
+          </div>
+        </div>
+      );
+    }
+
+    function CartDrawer({ open, onClose, items, setItems }) {
+      const total = useMemo(() => items.reduce((s, it) => s + it.price * it.qty, 0), [items]);
+      function inc(id, d = 1) { setItems((prev) => prev.map((it) => (it.id === id ? { ...it, qty: Math.max(1, it.qty + d) } : it))); }
+      function remove(id) { setItems((prev) => prev.filter((it) => it.id !== id)); }
+
+      return (
+        <div className={\`fixed inset-0 z-50 \${open ? "pointer-events-auto" : "pointer-events-none"}\`} aria-hidden={!open}>
+          <div onClick={onClose} className={\`absolute inset-0 bg-black/30 transition-opacity \${open ? "opacity-100" : "opacity-0"}\`} />
+          <aside className={\`absolute right-0 top-0 h-full w-full max-w-md transform bg-white shadow-xl transition-transform \${open ? "translate-x-0" : "translate-x-full"}\`}>
+            <div className="flex items-center justify-between border-b p-4">
+              <div className="text-lg font-bold">Giỏ hàng</div>
+              <button onClick={onClose} className="rounded-lg border px-3 py-1 text-sm hover:bg-gray-50">Đóng</button>
+            </div>
+            <div className="flex h-[calc(100%-160px)] flex-col gap-3 overflow-y-auto p-4">
+              {items.length === 0 && <div className="text-center text-gray-500">Chưa có sản phẩm</div>}
+              {items.map((it) => (
+                <div key={it.id} className="flex gap-3 rounded-xl border p-3">
+                  <img src={it.image} alt={it.name} className="h-16 w-16 rounded-lg object-cover" />
+                  <div className="flex-1">
+                    <div className="text-sm font-semibold">{it.name}</div>
+                    <div className="text-emerald-700">{VND(it.price)}</div>
+                    <div className="mt-2 flex items-center gap-2">
+                      <button onClick={() => inc(it.id, -1)} className="grid h-7 w-7 place-items-center rounded-lg border">-</button>
+                      <div className="w-8 text-center text-sm">{it.qty}</div>
+                      <button onClick={() => inc(it.id, 1)} className="grid h-7 w-7 place-items-center rounded-lg border">+</button>
+                    </div>
+                  </div>
+                  <button onClick={() => remove(it.id)} className="h-7 w-7 rounded-lg border text-gray-500 hover:bg-gray-50">×</button>
+                </div>
+              ))}
+            </div>
+            <div className="absolute bottom-0 w-full border-t p-4">
+              <div className="mb-3 flex items-center justify-between text-sm"><span>Tổng</span><span className="text-lg font-bold text-emerald-700">{VND(total)}</span></div>
+              <button className="w-full rounded-xl bg-emerald-600 px-4 py-3 font-semibold text-white hover:bg-emerald-700">Thanh toán</button>
+            </div>
+          </aside>
+        </div>
+      );
+    }
+
+    function App() {
+      const [q, setQ] = useState("");
+      const [cat, setCat] = useState("");
+      const [sort, setSort] = useState("popular");
+      const [items, setItems] = useState([]);
+      const [openCart, setOpenCart] = useState(false);
+
+      function addToCart(p) {
+        setItems((prev) => {
+          const found = prev.find((x) => x.id === p.id);
+          if (found) return prev.map((x) => (x.id === p.id ? { ...x, qty: x.qty + 1 } : x));
+          return [...prev, { ...p, qty: 1 }];
+        });
+        setOpenCart(true);
+      }
+
+      const filtered = useMemo(() => {
+        let arr = PRODUCTS.filter((p) =>
+          (!cat || p.category.includes(cat)) && p.name.toLowerCase().includes(q.toLowerCase())
+        );
+        if (sort === "price-asc") arr.sort((a, b) => a.price - b.price);
+        if (sort === "price-desc") arr.sort((a, b) => b.price - a.price);
+        if (sort === "sale") arr = arr.filter((p) => p.oldPrice);
+        return arr;
+      }, [q, cat, sort]);
+
+      return (
+        <div>
+          <Header onOpenCart={() => setOpenCart(true)} />
+          <Hero />
+
+          <main id="products" className="mx-auto max-w-7xl px-4 pb-16">
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-4">
+              <div className="md:col-span-1">
+                <div className="hidden md:block">
+                  <div className="sticky top-[112px] rounded-2xl border p-4">
+                    <div className="mb-3 text-sm font-bold">Danh mục</div>
+                    <nav className="flex flex-col gap-1">
+                      {CATEGORIES.map((c) => (
+                        <button
+                          key={c.id}
+                          onClick={() => setCat(c.id)}
+                          className={\`rounded-lg px-3 py-2 text-left text-sm hover:bg-gray-50 \${cat === c.id ? "bg-emerald-50 text-emerald-700" : ""}\`}
+                        >
+                          {c.label}
+                        </button>
+                      ))}
+                    </nav>
+                  </div>
+                </div>
+              </div>
+
+              <div className="md:col-span-3">
+                <Filters q={q} setQ={setQ} cat={cat} setCat={setCat} sort={sort} setSort={setSort} />
+
+                <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-3">
+                  {filtered.map((p) => (
+                    <ProductCard key={p.id} p={p} addToCart={addToCart} />
+                  ))}
+                </div>
+
+                <section id="sale" className="mt-10 overflow-hidden rounded-3xl border bg-gradient-to-r from-emerald-600 to-teal-600 p-6 text-white">
+                  <div className="grid grid-cols-1 items-center gap-4 md:grid-cols-2">
+                    <div>
+                      <h2 className="text-2xl font-black">Giờ Vàng Săn Deal</h2>
+                      <p className="mt-1 text-emerald-100">Giảm đến 30% cho thức ăn và phụ kiện – số lượng có hạn.</p>
+                      <a href="#products" className="mt-4 inline-block rounded-xl bg-white px-4 py-2 text-sm font-bold text-emerald-700 hover:bg-emerald-50">Mua ngay</a>
+                    </div>
+                    <img
+                      src="https://images.unsplash.com/photo-1626555078421-2e4c024e2b30?q=80&w=1200&auto=format&fit=crop"
+                      alt="Sale Pets"
+                      className="mx-auto w-full max-w-md rounded-2xl object-cover shadow-lg"
+                    />
+                  </div>
+                </section>
+              </div>
+            </div>
+          </main>
+
+          <footer className="border-t bg-white/60">
+            <div className="mx-auto max-w-7xl px-4 py-8">
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
+                <div>
+                  <div className="text-lg font-black">GoPet Mạnh</div>
+                  <p className="mt-2 text-sm text-gray-600">Nhà số 123, Q.1, TP.HCM • Mở cửa 8:00–21:00</p>
+                  <p id="hotline" className="mt-1 text-sm font-semibold">Hotline: 090x xxx xxx</p>
+                </div>
+                <div>
+                  <div className="text-sm font-bold">Danh mục</div>
+                  <ul className="mt-2 space-y-1 text-sm text-gray-600">
+                    {CATEGORIES.map((c) => (
+                      <li key={c.id}><a href={\`#cat-\${c.id}\`} className="hover:text-emerald-700">{c.label}</a></li>
+                    ))}
+                  </ul>
+                </div>
+                <div>
+                  <div className="text-sm font-bold">Kết nối</div>
+                  <div className="mt-2 flex gap-2">
+                    <a href="#" className="rounded-full border px-3 py-1 text-sm hover:bg-gray-50">Facebook</a>
+                    <a href="#" className="rounded-full border px-3 py-1 text-sm hover:bg-gray-50">Zalo</a>
+                    <a href="#" className="rounded-full border px-3 py-1 text-sm hover:bg-gray-50">Shopee</a>
+                  </div>
+                </div>
+              </div>
+              <div className="mt-8 text-center text-xs text-gray-500">© <span id="year"></span> GoPet Mạnh • Thiết kế bởi Đức Mạnh</div>
+            </div>
+          </footer>
+
+          <CartDrawer open={openCart} onClose={() => setOpenCart(false)} items={items} setItems={setItems} />
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<App />);
+
+    // Set current year without React re-render
+    document.addEventListener("DOMContentLoaded", () => {
+      const el = document.getElementById("year");
+      if (el) { el.textContent = String(new Date().getFullYear()); }
+    });
+  </script>
+</body>
+</html>
